@@ -9,17 +9,17 @@ Checksum-verified backups are under
 `.terraform/state-backups/before-task-role-import-20260908-115803/`.
 
 ```text
-terraform import 'aws_iam_role.etl["task"]' travel-dev-etl-task-role
+terraform import 'aws_iam_role.etl["task"]' <your-sso-profile>-etl-task-role
 ```
 
 Import succeeded and added only the task role. State confirms ARN
-`arn:aws:iam::954976315093:role/travel-dev-etl-task-role`, path `/`, maximum session 3600,
+`arn:aws:iam::<aws-account-id>:role/<your-sso-profile>-etl-task-role`, path `/`, maximum session 3600,
 description `Allows ECS tasks to call AWS services on your behalf.`, and no permissions
 boundary or tags. Its trust policy semantically matches Terraform: Allow
 `sts:AssumeRole` for `ecs-tasks.amazonaws.com`, empty Sid, version 2012-10-17.
 
 The provider displays the existing nested inline policy while reading the role, but the
-standalone address `aws_iam_role_policy.etl["task/travel-dev-etl-task-rolePolicy"]` remains
+standalone address `aws_iam_role_policy.etl["task/<your-sso-profile>-etl-task-rolePolicy"]` remains
 absent and was not imported. The task-role-targeted detailed plan returned **0**:
 **No changes. Your infrastructure matches the configuration.** No additions and no
 update/replacement of the role were proposed. No Terraform correction was needed. No other
@@ -29,8 +29,8 @@ occurred.
 ## Step Functions inline-policy checkpoint (2026-09-08)
 
 The exact address is
-`aws_iam_role_policy.etl["stepfunctions/travel-dev-etl-stepfunctions-policy"]`; live policy
-name `travel-dev-etl-stepfunctions-policy`. Formatting/validation passed and the policy was
+`aws_iam_role_policy.etl["stepfunctions/<your-sso-profile>-etl-stepfunctions-policy"]`; live policy
+name `<your-sso-profile>-etl-stepfunctions-policy`. Formatting/validation passed and the policy was
 absent from the eight-instance state. Read-only `list-role-policies` and `get-role-policy`
 confirmed the live document. Semantic comparison against `live_configuration.tf.json`
 passed for all Effects, Actions, Resources and the PassRole condition. Provider 6.63.0
@@ -40,7 +40,7 @@ Checksum-verified backups are under
 `.terraform/state-backups/before-stepfunctions-policy-import-20260908-114754/`.
 
 ```text
-terraform import 'aws_iam_role_policy.etl["stepfunctions/travel-dev-etl-stepfunctions-policy"]' travel-dev-etl-stepfunctions-role:travel-dev-etl-stepfunctions-policy
+terraform import 'aws_iam_role_policy.etl["stepfunctions/<your-sso-profile>-etl-stepfunctions-policy"]' <your-sso-profile>-etl-stepfunctions-role:<your-sso-profile>-etl-stepfunctions-policy
 ```
 
 Import succeeded and added only this policy. The correctly quoted targeted plan returned
@@ -49,7 +49,7 @@ not-yet-imported `aws_iam_role.etl["execution"]` and `aws_iam_role.etl["task"]`,
 through the shared dynamic IAM-role dependency. No change/replacement was proposed for the
 Step Functions policy or role. No Terraform correction was warranted.
 
-The policy preserves four Allow statements: RunTask on task-definition family `travel-dev-etl:*`;
+The policy preserves four Allow statements: RunTask on task-definition family `<your-sso-profile>-etl:*`;
 DescribeTasks/StopTask on `*`; PassRole on the task/execution role ARNs conditioned by
 `StringEquals iam:PassedToService = ecs-tasks.amazonaws.com`; and PutTargets/PutRule/
 DescribeRule on `StepFunctionsGetEventsForECSTaskRule`. No hardening was performed.
@@ -66,18 +66,18 @@ Checksum-verified backups are under
 `.terraform/state-backups/before-stepfunctions-role-import-20260908-054011/`.
 
 ```text
-terraform import 'aws_iam_role.etl["stepfunctions"]' travel-dev-etl-stepfunctions-role
+terraform import 'aws_iam_role.etl["stepfunctions"]' <your-sso-profile>-etl-stepfunctions-role
 ```
 
 Import succeeded and added only the Step Functions role. ARN:
-`arn:aws:iam::954976315093:role/travel-dev-etl-stepfunctions-role`; path `/`;
+`arn:aws:iam::<aws-account-id>:role/<your-sso-profile>-etl-stepfunctions-role`; path `/`;
 max_session_duration 3600; description
 `Allows Step Functions to access AWS resources on your behalf.`; no boundary or tags.
 Parsed trust JSON matches configuration semantically: Allow `sts:AssumeRole` for
 `states.amazonaws.com`, empty Sid, version 2012-10-17. Key ordering differs only.
 
 The standalone inline-policy address
-`aws_iam_role_policy.etl["stepfunctions/travel-dev-etl-stepfunctions-policy"]` remains absent.
+`aws_iam_role_policy.etl["stepfunctions/<your-sso-profile>-etl-stepfunctions-policy"]` remains absent.
 The role-targeted detailed plan returned **0**: **No changes. Your infrastructure matches
 the configuration.** No additions or role update/replacement appeared. No Terraform
 correction, other import, apply, full plan, IAM/AWS mutation or secret retrieval occurred.
@@ -111,7 +111,7 @@ State contents and authentication values are not included in this document.
 Executed once through Terraform 1.10.5 in Docker, with AWS provider 6.63.0:
 
 ```text
-terraform import aws_ecs_cluster_capacity_providers.etl travel-dev-etl-cluster
+terraform import aws_ecs_cluster_capacity_providers.etl <your-sso-profile>-etl-cluster
 ```
 
 Import succeeded. State now contains exactly:
@@ -123,7 +123,7 @@ aws_ecs_cluster.etl
 aws_ecs_cluster_capacity_providers.etl
 ```
 
-`state show` confirmed cluster_name/id `travel-dev-etl-cluster`, region `us-east-1`,
+`state show` confirmed cluster_name/id `<your-sso-profile>-etl-cluster`, region `us-east-1`,
 capacity providers `FARGATE` and `FARGATE_SPOT`, and an empty default capacity-provider
 strategy (no blocks). The ID is provider state bookkeeping; no new AWS resource was created.
 
@@ -145,21 +145,21 @@ Both state files were backed up with matching SHA-256 checksums under
 Read-only ARN confirmation (no subscription-list call):
 
 ```text
-aws sns get-topic-attributes --topic-arn arn:aws:sns:us-east-1:954976315093:travel-dev-etl-alerts --profile travel-dev --region us-east-1 --query Attributes.TopicArn --output text
+aws sns get-topic-attributes --topic-arn arn:aws:sns:us-east-1:<aws-account-id>:<your-sso-profile>-etl-alerts --profile <your-sso-profile> --region us-east-1 --query Attributes.TopicArn --output text
 ```
 
 Executed exactly once via Terraform 1.10.5 / AWS provider 6.63.0:
 
 ```text
-terraform import aws_sns_topic.alerts arn:aws:sns:us-east-1:954976315093:travel-dev-etl-alerts
+terraform import aws_sns_topic.alerts arn:aws:sns:us-east-1:<aws-account-id>:<your-sso-profile>-etl-alerts
 ```
 
 Import succeeded. `state list` now contains those four resources plus `aws_sns_topic.alerts`.
-`state show` confirmed name `travel-dev-etl-alerts`, the full ARN above, fifo_topic=false,
+`state show` confirmed name `<your-sso-profile>-etl-alerts`, the full ARN above, fifo_topic=false,
 content_based_deduplication=false, kms_master_key_id=null, signature_version=0,
 tracing_config=PassThrough, tags={}, and delivery_policy=null. The signature-version zero
 is the provider's representation of an unset value, not an explicit signing configuration;
-no override was introduced. Owner 954976315093 is computed metadata. The AWS effective
+no override was introduced. Owner <aws-account-id> is computed metadata. The AWS effective
 delivery defaults are not an explicitly configured delivery policy.
 
 `terraform plan -target=aws_sns_topic.alerts -detailed-exitcode` returned **0**:
@@ -178,14 +178,14 @@ import syntax. Checksum-verified backups of both state files are under
 `.terraform/state-backups/before-eventbridge-role-import-20260907-181138/`.
 
 ```text
-terraform import 'aws_iam_role.etl["eventbridge"]' travel-dev-etl-eventbridge-role
+terraform import 'aws_iam_role.etl["eventbridge"]' <your-sso-profile>-etl-eventbridge-role
 ```
 
 The first attempt failed authentication before importing (expired SSO, InvalidGrantException).
 State remained at serial 5. Following user-completed SSO login, the same command succeeded.
 Only that role address was added, giving six managed resource instances.
 
-State confirms ARN `arn:aws:iam::954976315093:role/travel-dev-etl-eventbridge-role`, path `/`,
+State confirms ARN `arn:aws:iam::<aws-account-id>:role/<your-sso-profile>-etl-eventbridge-role`, path `/`,
 max_session_duration 3600, empty description, no permissions boundary and no tags.
 Parsed trust JSON equals the configured JSON semantically: service principal
 `events.amazonaws.com`, action `sts:AssumeRole`, effect Allow, version 2012-10-17.
@@ -205,8 +205,8 @@ policy attachment/detachment, AWS resource mutation or secret retrieval occurred
 
 Initial state contained the six preceding resource instances. Formatting and validation
 passed. Read-only `aws iam list-role-policies` confirmed the exact name
-`travel-dev-etl-eventbridge-rolePolicy`; `aws iam get-role-policy` confirmed its document.
-Both commands used role `travel-dev-etl-eventbridge-role`, profile travel-dev and us-east-1.
+`<your-sso-profile>-etl-eventbridge-rolePolicy`; `aws iam get-role-policy` confirmed its document.
+Both commands used role `<your-sso-profile>-etl-eventbridge-role`, profile <your-sso-profile> and us-east-1.
 Parsed JSON matched the Terraform document exactly, including Effect/Action/Resource and
 absence of Conditions. Provider 6.63.0 documentation confirmed role_name:policy_name syntax.
 
@@ -216,12 +216,12 @@ Both local state files were backed up with matching SHA-256 checksums under
 Executed successfully:
 
 ```text
-terraform import 'aws_iam_role_policy.etl["eventbridge/travel-dev-etl-eventbridge-rolePolicy"]' travel-dev-etl-eventbridge-role:travel-dev-etl-eventbridge-rolePolicy
+terraform import 'aws_iam_role_policy.etl["eventbridge/<your-sso-profile>-etl-eventbridge-rolePolicy"]' <your-sso-profile>-etl-eventbridge-role:<your-sso-profile>-etl-eventbridge-rolePolicy
 ```
 
 State now has seven instances: the previous six plus this inline-policy address. State show
 confirmed role/name and a single Allow statement for states:StartExecution on
-arn:aws:states:us-east-1:954976315093:stateMachine:travel-dev-etl-pipeline,
+arn:aws:states:us-east-1:<aws-account-id>:stateMachine:<your-sso-profile>-etl-pipeline,
 Sid StartTravelEtlPipeline, Version 2012-10-17, with no conditions or other permissions.
 
 The exact inline-policy-targeted plan returned **2**, with:
@@ -247,8 +247,8 @@ the ECS execution role, and the execution role's AWS-managed policy attachment. 
 checksum-verified pre-checkpoint backup of both local state files is stored under
 `.terraform/state-backups/before-remaining-iam-imports-20260908-120727/`.
 
-Read-only IAM calls confirmed task policy `travel-dev-etl-task-rolePolicy`, execution role
-`travel-dev-etl-execution-role`, and its only managed attachment,
+Read-only IAM calls confirmed task policy `<your-sso-profile>-etl-task-rolePolicy`, execution role
+`<your-sso-profile>-etl-execution-role`, and its only managed attachment,
 `arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy`. The task policy has
 the configured raw-prefix read, processed-prefix read/write, and exact ETL RDS secret-read
 permissions, with no conditions. The execution role trusts `ecs-tasks.amazonaws.com` for
@@ -259,9 +259,9 @@ all match Terraform.
 Executed successfully in the required order:
 
 ```text
-terraform import 'aws_iam_role_policy.etl["task/travel-dev-etl-task-rolePolicy"]' 'travel-dev-etl-task-role:travel-dev-etl-task-rolePolicy'
-terraform import 'aws_iam_role.etl["execution"]' 'travel-dev-etl-execution-role'
-terraform import 'aws_iam_role_policy_attachment.etl["execution/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"]' 'travel-dev-etl-execution-role/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy'
+terraform import 'aws_iam_role_policy.etl["task/<your-sso-profile>-etl-task-rolePolicy"]' '<your-sso-profile>-etl-task-role:<your-sso-profile>-etl-task-rolePolicy'
+terraform import 'aws_iam_role.etl["execution"]' '<your-sso-profile>-etl-execution-role'
+terraform import 'aws_iam_role_policy_attachment.etl["execution/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"]' '<your-sso-profile>-etl-execution-role/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy'
 ```
 
 State was inspected after every import; each step added only its intended address. The final
@@ -285,10 +285,10 @@ alarm with its SNS action.
 Imported successfully, one at a time:
 
 ```text
-terraform import aws_sfn_state_machine.pipeline arn:aws:states:us-east-1:954976315093:stateMachine:travel-dev-etl-pipeline
-terraform import aws_cloudwatch_event_rule.raw_created travel-dev-etl-raw-created
-terraform import aws_cloudwatch_event_target.pipeline travel-dev-etl-raw-created/Idbfdbec94-dc0c-4eee-855a-222f4406c067
-terraform import aws_cloudwatch_metric_alarm.execution_failed travel-dev-etl-execution-failed
+terraform import aws_sfn_state_machine.pipeline arn:aws:states:us-east-1:<aws-account-id>:stateMachine:<your-sso-profile>-etl-pipeline
+terraform import aws_cloudwatch_event_rule.raw_created <your-sso-profile>-etl-raw-created
+terraform import aws_cloudwatch_event_target.pipeline <your-sso-profile>-etl-raw-created/Idbfdbec94-dc0c-4eee-855a-222f4406c067
+terraform import aws_cloudwatch_metric_alarm.execution_failed <your-sso-profile>-etl-execution-failed
 ```
 
 State counts advanced 14 to 15 to 16 to 17 to 18 with only the intended address added at
@@ -324,7 +324,7 @@ state files is under
 `.terraform/state-backups/before-ecs-task-definition-import-20260908-122707/`.
 
 Fresh read-only AWS inspection matched the reconciled Terraform task definition: family
-`travel-dev-etl`, revision 1, FARGATE/awsvpc, CPU 256, memory 512, Linux/X86_64, expected
+`<your-sso-profile>-etl`, revision 1, FARGATE/awsvpc, CPU 256, memory 512, Linux/X86_64, expected
 task/execution roles, `travel-etl` container, ECR `:dev` image, environment names
 `AWS_REGION`, `RDS_SECRET_ID`, and `RDS_SSL_ROOT_CERT`, awslogs group/region/prefix, and no
 volumes or port mappings. Verbose AWS defaults and computed registration/runtime metadata
@@ -333,7 +333,7 @@ were distinguished from authored configuration; no live setting needed reconcili
 Executed successfully:
 
 ```text
-terraform import aws_ecs_task_definition.etl arn:aws:ecs:us-east-1:954976315093:task-definition/travel-dev-etl:1
+terraform import aws_ecs_task_definition.etl arn:aws:ecs:us-east-1:<aws-account-id>:task-definition/<your-sso-profile>-etl:1
 ```
 
 Only that address was added, bringing state to 14 instances. The targeted plan returned
@@ -371,8 +371,8 @@ state files was created under
 The database and table were imported separately:
 
 ```text
-terraform import aws_glue_catalog_database.analytics 954976315093:travel_analytics
-terraform import aws_glue_catalog_table.routes 954976315093:travel_analytics:routes
+terraform import aws_glue_catalog_database.analytics <aws-account-id>:travel_analytics
+terraform import aws_glue_catalog_table.routes <aws-account-id>:travel_analytics:routes
 ```
 
 State counts advanced from 18 to 19 to 20. Each targeted plan returned detailed exit code

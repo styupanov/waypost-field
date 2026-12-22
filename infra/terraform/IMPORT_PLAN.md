@@ -12,12 +12,12 @@ aws_glue_catalog_table.routes
 Executed import commands:
 
 ```text
-terraform import aws_glue_catalog_database.analytics 954976315093:travel_analytics
-terraform import aws_glue_catalog_table.routes 954976315093:travel_analytics:routes
+terraform import aws_glue_catalog_database.analytics <aws-account-id>:travel_analytics
+terraform import aws_glue_catalog_table.routes <aws-account-id>:travel_analytics:routes
 ```
 
 Both targeted plans returned detailed exit code 0 with no changes. GeoParquet objects under
-`s3://geospatial-learning-sergei-2026/analytics/routing/routes/` remain data and are not
+`s3://<your-bucket>/analytics/routing/routes/` remain data and are not
 Terraform resources. Glue partitions are intentionally unmanaged; the table uses partition
 projection, so future date partitions do not require `MSCK REPAIR TABLE`.
 
@@ -41,62 +41,62 @@ with exit code 0; subscriptions remain intentionally excluded. See
 
 The EventBridge role `aws_iam_role.etl["eventbridge"]` is also imported and its role-targeted
 plan returned 0. Its separate inline policy
-`aws_iam_role_policy.etl["eventbridge/travel-dev-etl-eventbridge-rolePolicy"]` is now imported
+`aws_iam_role_policy.etl["eventbridge/<your-sso-profile>-etl-eventbridge-rolePolicy"]` is now imported
 as well; do not rerun either import. The policy-targeted plan returned **2**, proposing only
 the three other unimported IAM roles (execution, stepfunctions, task) through the shared
 dynamic role dependency. No policy/EventBridge-role changes were proposed. Do not apply;
 see MIGRATION_NOTES.md for the exact partial-adoption result. This policy checkpoint does
 not claim a globally clean targeted plan.
 
-Read-only inspection completed 2026-09-07 in account 954976315093 / us-east-1.
+Read-only inspection completed 2026-09-07 in account <aws-account-id> / us-east-1.
 No import, plan or apply has been executed. Import still requires separate authorization.
 All 18 Phase 1 resource instances are enumerated below in proposed dependency order.
-Run from infra/terraform with AWS_PROFILE=travel-dev. Defaults require no private tfvars.
+Run from infra/terraform with AWS_PROFILE=<your-sso-profile>. Defaults require no private tfvars.
 Preserve quotes in for_each addresses with the native argument passing supported by your
 PowerShell version; do not strip the literal double quotes inside square brackets.
 
 | Terraform address | Existing AWS identifier | Risk / post-import check |
 | --- | --- | --- |
-| `aws_cloudwatch_log_group.etl` | `/ecs/travel-dev-etl` | Lowest-risk first import: standalone, name-based, STANDARD, 7 days, no KMS/tags. |
-| `aws_ecr_repository.etl` | `travel-dev-etl` | Verify MUTABLE, AES256, scanOnPush=false, no tags; repository/lifecycle policy absent. Encryption diff may require replacement: stop. |
-| `aws_ecs_cluster.etl` | `travel-dev-etl-cluster` | Verify three tags, disabled containerInsights, DEFAULT exec logging. |
-| `aws_ecs_cluster_capacity_providers.etl` | `travel-dev-etl-cluster` | Verify FARGATE/FARGATE_SPOT and empty default strategy. This is association ownership, not new capacity providers. |
-| `aws_sns_topic.alerts` | `arn:aws:sns:us-east-1:954976315093:travel-dev-etl-alerts` | Verify captured default policy and PassThrough tracing; do not inspect/manage email subscriptions. |
-| `aws_iam_role.etl["task"]` | `travel-dev-etl-task-role` | Compare captured trust/description/path/session duration, absent boundary/tags; never apply an IAM diff during adoption. |
-| `aws_iam_role_policy.etl["task/travel-dev-etl-task-rolePolicy"]` | `travel-dev-etl-task-role:travel-dev-etl-task-rolePolicy` | Compare exact JSON semantics, resources/actions/conditions. Preserve current scopes; tightening is separate work. |
-| `aws_iam_role.etl["execution"]` | `travel-dev-etl-execution-role` | Compare captured trust/description/path/session duration, absent boundary/tags; never apply an IAM diff during adoption. |
-| `aws_iam_role_policy_attachment.etl["execution/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"]` | `travel-dev-etl-execution-role/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy` | Only attachment is owned; AWS-managed policy v1 content is not managed. |
-| `aws_iam_role.etl["stepfunctions"]` | `travel-dev-etl-stepfunctions-role` | Compare captured trust/description/path/session duration, absent boundary/tags; never apply an IAM diff during adoption. |
-| `aws_iam_role_policy.etl["stepfunctions/travel-dev-etl-stepfunctions-policy"]` | `travel-dev-etl-stepfunctions-role:travel-dev-etl-stepfunctions-policy` | Compare exact JSON semantics, resources/actions/conditions. Preserve current scopes; tightening is separate work. |
-| `aws_iam_role.etl["eventbridge"]` | `travel-dev-etl-eventbridge-role` | Compare captured trust/description/path/session duration, absent boundary/tags; never apply an IAM diff during adoption. |
-| `aws_iam_role_policy.etl["eventbridge/travel-dev-etl-eventbridge-rolePolicy"]` | `travel-dev-etl-eventbridge-role:travel-dev-etl-eventbridge-rolePolicy` | Compare exact JSON semantics, resources/actions/conditions. Preserve current scopes; tightening is separate work. |
-| `aws_ecs_task_definition.etl` | `arn:aws:ecs:us-east-1:954976315093:task-definition/travel-dev-etl:1` | Highest normalization/replacement risk. Revision 1 is both latest ACTIVE and referenced by live ASL. Stop on any replacement/new revision. |
-| `aws_sfn_state_machine.pipeline` | `arn:aws:states:us-east-1:954976315093:stateMachine:travel-dev-etl-pipeline` | Compare exact captured ASL, including 900-second timeouts, three retries, jitter, catches, commands, network and pinned revision 1; OFF logging, disabled tracing, AWS_OWNED_KEY. |
-| `aws_cloudwatch_event_rule.raw_created` | `travel-dev-etl-raw-created` | Default bus, ENABLED, exact bucket/prefix pattern. Preserve unmodeled service-created ECS sync rule. |
-| `aws_cloudwatch_event_target.pipeline` | `travel-dev-etl-raw-created/Idbfdbec94-dc0c-4eee-855a-222f4406c067` | Exact target ID and template bytes; no explicit retry or DLQ. No new target or duplicate delivery. |
-| `aws_cloudwatch_metric_alarm.execution_failed` | `travel-dev-etl-execution-failed` | Sum/300s/>=1/1-of-1/notBreaching; enabled actions, exact SNS alarm action, empty OK/insufficient actions. |
+| `aws_cloudwatch_log_group.etl` | `/ecs/<your-sso-profile>-etl` | Lowest-risk first import: standalone, name-based, STANDARD, 7 days, no KMS/tags. |
+| `aws_ecr_repository.etl` | `<your-sso-profile>-etl` | Verify MUTABLE, AES256, scanOnPush=false, no tags; repository/lifecycle policy absent. Encryption diff may require replacement: stop. |
+| `aws_ecs_cluster.etl` | `<your-sso-profile>-etl-cluster` | Verify three tags, disabled containerInsights, DEFAULT exec logging. |
+| `aws_ecs_cluster_capacity_providers.etl` | `<your-sso-profile>-etl-cluster` | Verify FARGATE/FARGATE_SPOT and empty default strategy. This is association ownership, not new capacity providers. |
+| `aws_sns_topic.alerts` | `arn:aws:sns:us-east-1:<aws-account-id>:<your-sso-profile>-etl-alerts` | Verify captured default policy and PassThrough tracing; do not inspect/manage email subscriptions. |
+| `aws_iam_role.etl["task"]` | `<your-sso-profile>-etl-task-role` | Compare captured trust/description/path/session duration, absent boundary/tags; never apply an IAM diff during adoption. |
+| `aws_iam_role_policy.etl["task/<your-sso-profile>-etl-task-rolePolicy"]` | `<your-sso-profile>-etl-task-role:<your-sso-profile>-etl-task-rolePolicy` | Compare exact JSON semantics, resources/actions/conditions. Preserve current scopes; tightening is separate work. |
+| `aws_iam_role.etl["execution"]` | `<your-sso-profile>-etl-execution-role` | Compare captured trust/description/path/session duration, absent boundary/tags; never apply an IAM diff during adoption. |
+| `aws_iam_role_policy_attachment.etl["execution/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"]` | `<your-sso-profile>-etl-execution-role/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy` | Only attachment is owned; AWS-managed policy v1 content is not managed. |
+| `aws_iam_role.etl["stepfunctions"]` | `<your-sso-profile>-etl-stepfunctions-role` | Compare captured trust/description/path/session duration, absent boundary/tags; never apply an IAM diff during adoption. |
+| `aws_iam_role_policy.etl["stepfunctions/<your-sso-profile>-etl-stepfunctions-policy"]` | `<your-sso-profile>-etl-stepfunctions-role:<your-sso-profile>-etl-stepfunctions-policy` | Compare exact JSON semantics, resources/actions/conditions. Preserve current scopes; tightening is separate work. |
+| `aws_iam_role.etl["eventbridge"]` | `<your-sso-profile>-etl-eventbridge-role` | Compare captured trust/description/path/session duration, absent boundary/tags; never apply an IAM diff during adoption. |
+| `aws_iam_role_policy.etl["eventbridge/<your-sso-profile>-etl-eventbridge-rolePolicy"]` | `<your-sso-profile>-etl-eventbridge-role:<your-sso-profile>-etl-eventbridge-rolePolicy` | Compare exact JSON semantics, resources/actions/conditions. Preserve current scopes; tightening is separate work. |
+| `aws_ecs_task_definition.etl` | `arn:aws:ecs:us-east-1:<aws-account-id>:task-definition/<your-sso-profile>-etl:1` | Highest normalization/replacement risk. Revision 1 is both latest ACTIVE and referenced by live ASL. Stop on any replacement/new revision. |
+| `aws_sfn_state_machine.pipeline` | `arn:aws:states:us-east-1:<aws-account-id>:stateMachine:<your-sso-profile>-etl-pipeline` | Compare exact captured ASL, including 900-second timeouts, three retries, jitter, catches, commands, network and pinned revision 1; OFF logging, disabled tracing, AWS_OWNED_KEY. |
+| `aws_cloudwatch_event_rule.raw_created` | `<your-sso-profile>-etl-raw-created` | Default bus, ENABLED, exact bucket/prefix pattern. Preserve unmodeled service-created ECS sync rule. |
+| `aws_cloudwatch_event_target.pipeline` | `<your-sso-profile>-etl-raw-created/Idbfdbec94-dc0c-4eee-855a-222f4406c067` | Exact target ID and template bytes; no explicit retry or DLQ. No new target or duplicate delivery. |
+| `aws_cloudwatch_metric_alarm.execution_failed` | `<your-sso-profile>-etl-execution-failed` | Sum/300s/>=1/1-of-1/notBreaching; enabled actions, exact SNS alarm action, empty OK/insufficient actions. |
 
 ## Exact proposed commands (DO NOT execute yet)
 
 ```powershell
-terraform import 'aws_cloudwatch_log_group.etl' '/ecs/travel-dev-etl'
-terraform import 'aws_ecr_repository.etl' 'travel-dev-etl'
-terraform import 'aws_ecs_cluster.etl' 'travel-dev-etl-cluster'
-terraform import 'aws_ecs_cluster_capacity_providers.etl' 'travel-dev-etl-cluster'
-terraform import 'aws_sns_topic.alerts' 'arn:aws:sns:us-east-1:954976315093:travel-dev-etl-alerts'
-terraform import 'aws_iam_role.etl["task"]' 'travel-dev-etl-task-role'
-terraform import 'aws_iam_role_policy.etl["task/travel-dev-etl-task-rolePolicy"]' 'travel-dev-etl-task-role:travel-dev-etl-task-rolePolicy'
-terraform import 'aws_iam_role.etl["execution"]' 'travel-dev-etl-execution-role'
-terraform import 'aws_iam_role_policy_attachment.etl["execution/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"]' 'travel-dev-etl-execution-role/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy'
-terraform import 'aws_iam_role.etl["stepfunctions"]' 'travel-dev-etl-stepfunctions-role'
-terraform import 'aws_iam_role_policy.etl["stepfunctions/travel-dev-etl-stepfunctions-policy"]' 'travel-dev-etl-stepfunctions-role:travel-dev-etl-stepfunctions-policy'
-terraform import 'aws_iam_role.etl["eventbridge"]' 'travel-dev-etl-eventbridge-role'
-terraform import 'aws_iam_role_policy.etl["eventbridge/travel-dev-etl-eventbridge-rolePolicy"]' 'travel-dev-etl-eventbridge-role:travel-dev-etl-eventbridge-rolePolicy'
-terraform import 'aws_ecs_task_definition.etl' 'arn:aws:ecs:us-east-1:954976315093:task-definition/travel-dev-etl:1'
-terraform import 'aws_sfn_state_machine.pipeline' 'arn:aws:states:us-east-1:954976315093:stateMachine:travel-dev-etl-pipeline'
-terraform import 'aws_cloudwatch_event_rule.raw_created' 'travel-dev-etl-raw-created'
-terraform import 'aws_cloudwatch_event_target.pipeline' 'travel-dev-etl-raw-created/Idbfdbec94-dc0c-4eee-855a-222f4406c067'
-terraform import 'aws_cloudwatch_metric_alarm.execution_failed' 'travel-dev-etl-execution-failed'
+terraform import 'aws_cloudwatch_log_group.etl' '/ecs/<your-sso-profile>-etl'
+terraform import 'aws_ecr_repository.etl' '<your-sso-profile>-etl'
+terraform import 'aws_ecs_cluster.etl' '<your-sso-profile>-etl-cluster'
+terraform import 'aws_ecs_cluster_capacity_providers.etl' '<your-sso-profile>-etl-cluster'
+terraform import 'aws_sns_topic.alerts' 'arn:aws:sns:us-east-1:<aws-account-id>:<your-sso-profile>-etl-alerts'
+terraform import 'aws_iam_role.etl["task"]' '<your-sso-profile>-etl-task-role'
+terraform import 'aws_iam_role_policy.etl["task/<your-sso-profile>-etl-task-rolePolicy"]' '<your-sso-profile>-etl-task-role:<your-sso-profile>-etl-task-rolePolicy'
+terraform import 'aws_iam_role.etl["execution"]' '<your-sso-profile>-etl-execution-role'
+terraform import 'aws_iam_role_policy_attachment.etl["execution/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"]' '<your-sso-profile>-etl-execution-role/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy'
+terraform import 'aws_iam_role.etl["stepfunctions"]' '<your-sso-profile>-etl-stepfunctions-role'
+terraform import 'aws_iam_role_policy.etl["stepfunctions/<your-sso-profile>-etl-stepfunctions-policy"]' '<your-sso-profile>-etl-stepfunctions-role:<your-sso-profile>-etl-stepfunctions-policy'
+terraform import 'aws_iam_role.etl["eventbridge"]' '<your-sso-profile>-etl-eventbridge-role'
+terraform import 'aws_iam_role_policy.etl["eventbridge/<your-sso-profile>-etl-eventbridge-rolePolicy"]' '<your-sso-profile>-etl-eventbridge-role:<your-sso-profile>-etl-eventbridge-rolePolicy'
+terraform import 'aws_ecs_task_definition.etl' 'arn:aws:ecs:us-east-1:<aws-account-id>:task-definition/<your-sso-profile>-etl:1'
+terraform import 'aws_sfn_state_machine.pipeline' 'arn:aws:states:us-east-1:<aws-account-id>:stateMachine:<your-sso-profile>-etl-pipeline'
+terraform import 'aws_cloudwatch_event_rule.raw_created' '<your-sso-profile>-etl-raw-created'
+terraform import 'aws_cloudwatch_event_target.pipeline' '<your-sso-profile>-etl-raw-created/Idbfdbec94-dc0c-4eee-855a-222f4406c067'
+terraform import 'aws_cloudwatch_metric_alarm.execution_failed' '<your-sso-profile>-etl-execution-failed'
 ```
 
 Import the log group first: it has no resource dependencies, no policies/secret references,
@@ -140,7 +140,7 @@ Exact AWS commands: [READ_ONLY_COMMANDS.md](READ_ONLY_COMMANDS.md). Findings and
 The checkpoint began with 10 state instances. The exact declared addresses were:
 
 ```text
-aws_iam_role_policy.etl["task/travel-dev-etl-task-rolePolicy"]
+aws_iam_role_policy.etl["task/<your-sso-profile>-etl-task-rolePolicy"]
 aws_iam_role.etl["execution"]
 aws_iam_role_policy_attachment.etl["execution/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"]
 ```
@@ -154,9 +154,9 @@ attachment import identifier format `role_name/policy_arn`.
 The following imports were executed in order, with `terraform state list` checked after each:
 
 ```text
-terraform import 'aws_iam_role_policy.etl["task/travel-dev-etl-task-rolePolicy"]' 'travel-dev-etl-task-role:travel-dev-etl-task-rolePolicy'
-terraform import 'aws_iam_role.etl["execution"]' 'travel-dev-etl-execution-role'
-terraform import 'aws_iam_role_policy_attachment.etl["execution/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"]' 'travel-dev-etl-execution-role/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy'
+terraform import 'aws_iam_role_policy.etl["task/<your-sso-profile>-etl-task-rolePolicy"]' '<your-sso-profile>-etl-task-role:<your-sso-profile>-etl-task-rolePolicy'
+terraform import 'aws_iam_role.etl["execution"]' '<your-sso-profile>-etl-execution-role'
+terraform import 'aws_iam_role_policy_attachment.etl["execution/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"]' '<your-sso-profile>-etl-execution-role/arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy'
 ```
 
 Each import succeeded and added only its intended address. State contains 13 instances after
@@ -187,10 +187,10 @@ CloudWatch alarm before import.
 The following exact imports were executed in order, with state inspected after every command:
 
 ```text
-terraform import aws_sfn_state_machine.pipeline arn:aws:states:us-east-1:954976315093:stateMachine:travel-dev-etl-pipeline
-terraform import aws_cloudwatch_event_rule.raw_created travel-dev-etl-raw-created
-terraform import aws_cloudwatch_event_target.pipeline travel-dev-etl-raw-created/Idbfdbec94-dc0c-4eee-855a-222f4406c067
-terraform import aws_cloudwatch_metric_alarm.execution_failed travel-dev-etl-execution-failed
+terraform import aws_sfn_state_machine.pipeline arn:aws:states:us-east-1:<aws-account-id>:stateMachine:<your-sso-profile>-etl-pipeline
+terraform import aws_cloudwatch_event_rule.raw_created <your-sso-profile>-etl-raw-created
+terraform import aws_cloudwatch_event_target.pipeline <your-sso-profile>-etl-raw-created/Idbfdbec94-dc0c-4eee-855a-222f4406c067
+terraform import aws_cloudwatch_metric_alarm.execution_failed <your-sso-profile>-etl-execution-failed
 ```
 
 All four imports succeeded and each added only its intended address. Phase 1 state now
@@ -218,8 +218,8 @@ The checkpoint began with 13 state instances. The declared address
 SHA-256 checksums under
 `.terraform/state-backups/before-ecs-task-definition-import-20260908-122707/`.
 
-A fresh read-only `aws ecs describe-task-definition` for `travel-dev-etl:1` confirmed ARN
-`arn:aws:ecs:us-east-1:954976315093:task-definition/travel-dev-etl:1`, FARGATE/awsvpc,
+A fresh read-only `aws ecs describe-task-definition` for `<your-sso-profile>-etl:1` confirmed ARN
+`arn:aws:ecs:us-east-1:<aws-account-id>:task-definition/<your-sso-profile>-etl:1`, FARGATE/awsvpc,
 CPU 256, memory 512, Linux/X86_64, the expected task and execution roles, image, three named
 environment variables, awslogs configuration, and empty volumes. AWS also returned computed
 or default metadata: container CPU 0; empty port mappings, environment files, mount points,
@@ -230,7 +230,7 @@ the reconciled configuration/provider representation and required no configurati
 AWS provider 6.63.0 uses the existing task-definition ARN as the import identifier. Executed:
 
 ```text
-terraform import aws_ecs_task_definition.etl arn:aws:ecs:us-east-1:954976315093:task-definition/travel-dev-etl:1
+terraform import aws_ecs_task_definition.etl arn:aws:ecs:us-east-1:<aws-account-id>:task-definition/<your-sso-profile>-etl:1
 ```
 
 Import succeeded and added only this address, producing 14 state instances. State confirms

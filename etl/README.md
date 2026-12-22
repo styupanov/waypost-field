@@ -21,10 +21,10 @@ reads only `DATABASE_URL` from it as a fallback. Neither depends on the applicat
 ## Process the existing smoke-test object
 
 ```powershell
-$env:AWS_PROFILE = "travel-dev"
+$env:AWS_PROFILE = "<your-sso-profile>"
 $env:AWS_REGION = "us-east-1"
-aws sso login --profile travel-dev
-etl/.venv/Scripts/python.exe etl/process_raw.py --bucket geospatial-learning-sergei-2026 --key raw/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
+aws sso login --profile <your-sso-profile>
+etl/.venv/Scripts/python.exe etl/process_raw.py --bucket <your-bucket> --key raw/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
 ```
 
 boto3 uses the default credential chain, including the selected SSO profile. `--region`
@@ -43,8 +43,8 @@ processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e
 Verify with these read-only commands (processed `GetObject` access is needed for download):
 
 ```powershell
-aws s3api head-object --bucket geospatial-learning-sergei-2026 --key processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json --profile travel-dev --region us-east-1
-aws s3 cp s3://geospatial-learning-sergei-2026/processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json - --profile travel-dev --region us-east-1
+aws s3api head-object --bucket <your-bucket> --key processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json --profile <your-sso-profile> --region us-east-1
+aws s3 cp s3://<your-bucket>/processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json - --profile <your-sso-profile> --region us-east-1
 ```
 
 Check the source bucket/key and fetched time, route counts, and totals against the raw JSON.
@@ -172,10 +172,10 @@ and processed bucket/key lineage.
 Run from the repository root using the default boto3 credential chain:
 
 ```powershell
-$env:AWS_PROFILE = "travel-dev"
+$env:AWS_PROFILE = "<your-sso-profile>"
 $env:AWS_REGION = "us-east-1"
 etl/.venv/Scripts/python.exe etl/write_route_parquet.py `
-  --bucket geospatial-learning-sergei-2026 `
+  --bucket <your-bucket> `
   --key processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
 ```
 
@@ -228,17 +228,17 @@ For an existing RDS instance, use the explicit target described below; local sta
 Run from the repository root:
 
 ```powershell
-$env:AWS_PROFILE = "travel-dev"
+$env:AWS_PROFILE = "<your-sso-profile>"
 $env:AWS_REGION = "us-east-1"
 # If the SSO session has expired:
-aws sso login --profile travel-dev
+aws sso login --profile <your-sso-profile>
 etl/.venv/Scripts/python.exe etl/load_processed.py `
-  --bucket geospatial-learning-sergei-2026 `
+  --bucket <your-bucket> `
   --key processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
 
 # Read-only verification, no AWS access needed:
 etl/.venv/Scripts/python.exe etl/verify_loaded.py `
-  --bucket geospatial-learning-sergei-2026 `
+  --bucket <your-bucket> `
   --key processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
 ```
 
@@ -328,17 +328,17 @@ node --env-file=.env.rds.local scripts/migrate.mjs --target rds --check-only
 # Apply 000 baseline and 001–016 to RDS only.
 node --env-file=.env.rds.local scripts/migrate.mjs --target rds
 
-$env:AWS_PROFILE = "travel-dev"
+$env:AWS_PROFILE = "<your-sso-profile>"
 $env:AWS_REGION = "us-east-1"
-# If needed: aws sso login --profile travel-dev
+# If needed: aws sso login --profile <your-sso-profile>
 
 # Before the first load, record rowCount from this read-only command.
 etl/.venv/Scripts/python.exe etl/verify_loaded.py --target rds --env-file .env.rds.local `
-  --bucket geospatial-learning-sergei-2026 `
+  --bucket <your-bucket> `
   --key processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
 
 etl/.venv/Scripts/python.exe etl/load_processed.py --target rds --env-file .env.rds.local `
-  --bucket geospatial-learning-sergei-2026 `
+  --bucket <your-bucket> `
   --key processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
 ```
 
@@ -376,9 +376,9 @@ the valid AWS RDS global CA PEM bundle must be packaged or mounted there and rea
 the process. No certificate is downloaded automatically. `--region` overrides `AWS_REGION`,
 then `AWS_DEFAULT_REGION`; otherwise boto3 uses shared AWS configuration. Both S3 and
 Secrets Manager use the selected region. Do not set `AWS_PROFILE` or static AWS credentials
-inside ECS; assign the existing `travel-dev-etl-task-role` as the **task role**. boto3 uses
+inside ECS; assign the existing `<your-sso-profile>-etl-task-role` as the **task role**. boto3 uses
 the normal credential chain, including ECS-provided task credentials. Locally the same mode
-supports `AWS_PROFILE=travel-dev` after SSO login, provided that identity may read the secret.
+supports `AWS_PROFILE=<your-sso-profile>` after SSO login, provided that identity may read the secret.
 
 The secret must be a JSON `SecretString` object with these required fields:
 
@@ -402,7 +402,7 @@ Example container command (repository at `/app`, Python dependencies installed):
 
 ```bash
 python etl/load_processed.py --target rds-secret \
-  --bucket geospatial-learning-sergei-2026 \
+  --bucket <your-bucket> \
   --key processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
 ```
 
@@ -410,7 +410,7 @@ Use the same arguments with `etl/verify_loaded.py` for read-only database verifi
 That verifier now needs Secrets Manager access in `rds-secret` mode, but no S3 access.
 Local development can use the same command after setting `RDS_SECRET_ID`,
 `RDS_SSL_ROOT_CERT=C:/Users/serge/global-bundle.pem`, `AWS_REGION=us-east-1`, and
-`AWS_PROFILE=travel-dev` in PowerShell. No local RDS URL configuration needs to be removed.
+`AWS_PROFILE=<your-sso-profile>` in PowerShell. No local RDS URL configuration needs to be removed.
 
 The new runtime call needs only `secretsmanager:GetSecretValue` scoped to the secret;
 it does not call `DescribeSecret`, `ListSecrets`, or assume a role explicitly. If the secret
@@ -455,7 +455,7 @@ User `etl` has UID/GID **10001:10001**, no login shell, and no writable applicat
 The exec-form entrypoint is `python`; the default command is `etl/load_processed.py --help`.
 ECS may override `command` with the script path and arguments (omit `python`). Select
 Linux/X86_64 for this build. No ports or service health check are needed for these batch CLIs.
-Set the task role to `travel-dev-etl-task-role`; do not set AWS_PROFILE or static credentials.
+Set the task role to `<your-sso-profile>-etl-task-role`; do not set AWS_PROFILE or static credentials.
 
 Commands below require runtime AWS access; ECS supplies task-role credentials automatically.
 Local Docker does not inherit host SSO credentials merely because AWS_PROFILE exists on
@@ -464,13 +464,13 @@ or image push is performed by this setup.
 
 ```powershell
 # RAW -> PROCESSED (writes the deterministic processed S3 key)
-docker run --rm -e AWS_REGION=us-east-1 travel-etl:dev etl/process_raw.py --bucket geospatial-learning-sergei-2026 --key raw/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
+docker run --rm -e AWS_REGION=us-east-1 travel-etl:dev etl/process_raw.py --bucket <your-bucket> --key raw/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
 
 # PROCESSED -> RDS (verified TLS, secret retrieved at runtime)
-docker run --rm -e AWS_REGION=us-east-1 -e RDS_SECRET_ID=travel/dev/rds/etl travel-etl:dev etl/load_processed.py --target rds-secret --bucket geospatial-learning-sergei-2026 --key processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
+docker run --rm -e AWS_REGION=us-east-1 -e RDS_SECRET_ID=travel/dev/rds/etl travel-etl:dev etl/load_processed.py --target rds-secret --bucket <your-bucket> --key processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
 
 # PROCESSED -> route analytics GeoParquet
-docker run --rm -e AWS_REGION=us-east-1 travel-etl:dev etl/write_route_parquet.py --bucket geospatial-learning-sergei-2026 --key processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
+docker run --rm -e AWS_REGION=us-east-1 travel-etl:dev etl/write_route_parquet.py --bucket <your-bucket> --key processed/routing/here/year=2026/month=09/day=06/2026-09-06T23-03-21.654Z-920f5e8e-8148-4578-94dd-6a8d11295693.json
 ```
 
 For ECS, use the same script/argument array after the image name as the command override,

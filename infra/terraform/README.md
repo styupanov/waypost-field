@@ -1,7 +1,7 @@
 # Phase 1: reconciled existing AWS ETL infrastructure
 
-Read-only reconciliation completed on 2026-09-07, account **954976315093**, region
-**us-east-1**, profile **travel-dev**. No AWS resource writes, executions, task launches,
+Read-only reconciliation completed on 2026-09-07, account **<aws-account-id>**, region
+**us-east-1**, profile **<your-sso-profile>**. No AWS resource writes, executions, task launches,
 secret-value reads, subscription-list requests, Terraform plans, imports or applies occurred.
 Next.js and Python ETL behavior are unchanged.
 
@@ -20,10 +20,10 @@ private tfvars before future imports: those are now versioned locals, not variab
 | --- | --- |
 | ECR | MUTABLE, AES256, scanOnPush=false; no repository policy, lifecycle policy or tags. Encryption/scanning were implicit in the original scaffold. |
 | ECS cluster | containerInsights disabled; execute-command logging DEFAULT; project=travel, component=etl, environment=dev tags; FARGATE and FARGATE_SPOT associations with empty default strategy. Tags/settings/association were missing. |
-| ECS task | Latest ACTIVE family lookup returned travel-dev-etl:1, also referenced by both live workflow tasks. Container travel-etl; expected image dev, Fargate/awsvpc, 256/512, Linux/X86_64. All returned container defaults preserved, including cpu=0 and empty arrays. |
+| ECS task | Latest ACTIVE family lookup returned <your-sso-profile>-etl:1, also referenced by both live workflow tasks. Container travel-etl; expected image dev, Fargate/awsvpc, 256/512, Linux/X86_64. All returned container defaults preserved, including cpu=0 and empty arrays. |
 | Step Functions | Exact six-state ASL captured; STANDARD, logging OFF, tracing false, AWS_OWNED_KEY. Each task has 900-second timeout; AmazonECS.Unknown retry 5s/2 attempts/backoff2/FULL jitter, States.Timeout 10s/1/backoff2, States.TaskFailed 10s/2/backoff2/FULL jitter. States.ALL catches route to named Fail states with exact Causes. Earlier illustrative ASL differed in input handling, retries, timeouts and failure causes. |
 | EventBridge | Default bus, ENABLED, original event pattern confirmed; target Idbfdbec94-dc0c-4eee-855a-222f4406c067. Exact multiline transformer captured, with no trailing newline; original scaffold used different whitespace. No explicit target retry/DLQ. |
-| Logs | /ecs/travel-dev-etl, retention 7, STANDARD, no KMS or tags. |
+| Logs | /ecs/<your-sso-profile>-etl, retention 7, STANDARD, no KMS or tags. |
 | Alarm | Original metric settings confirmed; actions enabled, SNS alarm action, empty OK/insufficient-data actions. |
 | SNS | Default account-owner policy captured; PassThrough tracing; no explicit KMS or delivery policy. No tags. |
 
@@ -39,17 +39,17 @@ Four role trust policies exactly match the service principals: ECS tasks (task/e
 Step Functions, and EventBridge. Descriptions, empty Sids where present, path `/`, 3600-second
 sessions and absent boundaries are preserved. No role tags were returned.
 
-- Task inline policy **travel-dev-etl-task-rolePolicy**: GetObject on bucket raw/*;
+- Task inline policy **<your-sso-profile>-etl-task-rolePolicy**: GetObject on bucket raw/*;
   GetObject/PutObject on processed/*; GetSecretValue on the exact secret ARN ending
   `travel/dev/rds/etl-stIWJB`. No value was retrieved.
 - Execution: no inline policy. One attachment to AWS-managed
   `arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy`, default version v1.
   Its ECR/log actions and wildcard Resource were inspected; policy contents remain AWS-owned.
-- Step Functions inline **travel-dev-etl-stepfunctions-policy**: RunTask on family revisions,
+- Step Functions inline **<your-sso-profile>-etl-stepfunctions-policy**: RunTask on family revisions,
   DescribeTasks/StopTask Resource `*`, PassRole on the two ECS roles with
   iam:PassedToService=ecs-tasks.amazonaws.com, and events permissions on
   StepFunctionsGetEventsForECSTaskRule.
-- EventBridge inline **travel-dev-etl-eventbridge-rolePolicy**: StartExecution on this workflow.
+- EventBridge inline **<your-sso-profile>-etl-eventbridge-rolePolicy**: StartExecution on this workflow.
 
 The current trust policies have no source-account/ARN conditions. Task S3 scope is raw/* and
 processed/*, broader than routing/here only. These and the Step Functions wildcard task
@@ -89,7 +89,7 @@ state and were compared with live AWS.
 For installed Terraform, from infra/terraform:
 
 ```powershell
-$env:AWS_PROFILE = "travel-dev"
+$env:AWS_PROFILE = "<your-sso-profile>"
 terraform init
 terraform fmt -check -recursive
 terraform validate
@@ -101,7 +101,7 @@ terraform validate
 Init/provider downloads modify local files only. There is no remote backend. State, provider
 cache, private tfvars and plans are ignored; treat local state/backups as sensitive and use
 one operator. A reviewed S3 backend and state locking are a future step, not provisioned here.
-The provider guard restricts account 954976315093 and gets region/credentials through normal
+The provider guard restricts account <aws-account-id> and gets region/credentials through normal
 configuration; AWS_PROFILE is not hardcoded in provider code.
 
 ## Phase 1 adoption status
@@ -125,7 +125,7 @@ destruction. Do not remove `skip_destroy`, freeze the ASL as an opaque string, o
 
 Terraform now manages the existing Glue catalog database `travel_analytics` and external
 table `travel_analytics.routes`. The table reads route-level GeoParquet from
-`s3://geospatial-learning-sergei-2026/analytics/routing/routes/` and exposes `geometry` to
+`s3://<your-bucket>/analytics/routing/routes/` and exposes `geometry` to
 Athena as binary WKB. Spatial SQL can construct geometry with
 `ST_GeomFromBinary(geometry)`.
 
